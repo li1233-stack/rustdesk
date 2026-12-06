@@ -43,11 +43,11 @@ jobs:
 
       - name: Download the source code
         run: |
-git clone https://github.com/li1233-stack/RustDeskTempTopMostWindow RustDeskTempTopMostWindow
+          git clone https://github.com/li1233-stack/RustDeskTempTopMostWindow RustDeskTempTopMostWindow
 
       - name: Build the project
         run: |
-cd RustDeskTempTopMostWindow && git checkout 829dd6130a9170c48fa550c08651fc09af957d91
+          cd RustDeskTempTopMostWindow && git checkout 829dd6130a9170c48fa550c08651fc09af957d91
           msbuild ${{ env.project_path }} -p:Configuration=${{ inputs.configuration }} -p:Platform=${{ inputs.platform }} /p:TargetVersion=${{ inputs.target_version }}
 
       - name: Archive build artifacts
