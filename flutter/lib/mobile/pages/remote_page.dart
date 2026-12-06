@@ -90,6 +90,7 @@ class RemotePage extends StatefulWidget {
 class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   Timer? _timer;
   bool _showBar = !isWebDesktop;
+  bool _forceLandscape = false;
   bool _showGestureHelp = false;
   String _value = '';
   Orientation? _currentOrientation;
@@ -186,6 +187,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
 
   @override
   Future<void> dispose() async {
+    _restorePortraitOrientation();
     HardwareKeyboard.instance.removeHandler(_handleLocalKeyEvent);
     WidgetsBinding.instance.removeObserver(this);
     // Close the session up-front. `gFFI.close()` below only calls `sessionClose`
@@ -227,7 +229,23 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       trySyncClipboard();
+    } else if (state == AppLifecycleState.paused) {
+      _setForceLandscape(false);
     }
+  }
+
+  void _setForceLandscape(bool force) {
+    if (_forceLandscape == force) return;
+    setState(() => _forceLandscape = force);
+    SystemChrome.setPreferredOrientations(force
+        ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+        : [DeviceOrientation.portraitUp]);
+  }
+
+  void _restorePortraitOrientation() {
+    if (!_forceLandscape) return;
+    _forceLandscape = false;
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
   // For client side
@@ -631,7 +649,15 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                           setState(() => _showEdit = false);
                           showOptions(context, widget.id, gFFI.dialogManager);
                         },
-                      )
+                      ),
+                    IconButton(
+                      color: Colors.white,
+                      icon: Icon(_forceLandscape
+                          ? Icons.screen_lock_landscape
+                          : Icons.screen_rotation),
+                      onPressed: () =>
+                          _setForceLandscape(!_forceLandscape),
+                    ),
                   ] +
                   (isWebDesktop || ffiModel.viewOnly || !ffiModel.keyboard
                       ? []

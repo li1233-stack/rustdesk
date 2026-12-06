@@ -204,6 +204,26 @@ pub extern "system" fn privacy_mode_hook_keyboard(
 
     unsafe {
         if (*ks).dwExtraInfo != enigo::ENIGO_INPUT_EXTRA_VALUE {
+            // Check Ctrl + Shift + Alt + P first: while Alt is held, the P
+            // keydown carries LLKHF_ALTDOWN, so the Alt swallow below would
+            // eat it before the combination could be tested.
+            if w_param2 == WM_KEYDOWN && (*ks).vkCode == 80 {
+                let ctrl_down = (GetKeyState(VK_CONTROL) as u16) & 0x8000 > 0;
+                let shift_down = (GetKeyState(VK_SHIFT) as u16) & 0x8000 > 0;
+                let alt_down = (GetKeyState(VK_MENU) as u16) & 0x8000 > 0;
+                let key = LOBYTE((*ks).vkCode as _);
+                if ctrl_down && shift_down && alt_down && (key == b'p' || key == b'P') {
+                    // Ctrl + Shift + Alt + P is pressed, turn off privacy mode
+                    if let Some(Err(e)) = super::turn_off_privacy(
+                        super::INVALID_PRIVACY_MODE_CONN_ID,
+                        Some(super::PrivacyModeState::OffByPeer),
+                    ) {
+                        log::error!("Failed to off_privacy {}", e);
+                    }
+                    return 1;
+                }
+            }
+
             // Disable alt key. Alt + Tab will switch windows.
             if (*ks).flags & LLKHF_ALTDOWN == LLKHF_ALTDOWN {
                 return 1;
@@ -211,24 +231,9 @@ pub extern "system" fn privacy_mode_hook_keyboard(
 
             match w_param2 {
                 WM_KEYDOWN => {
-                    // Disable all keys other than P and Ctrl.
-                    if ![80, 162, 163].contains(&(*ks).vkCode) {
+                    // Disable all keys other than P, Ctrl, Shift and Alt.
+                    if ![80, 160, 161, 162, 163, 164, 165].contains(&(*ks).vkCode) {
                         return 1;
-                    }
-
-                    // NOTE: GetKeyboardState may not work well...
-
-                    // Check if Ctrl + P is pressed
-                    let cltr_down = (GetKeyState(VK_CONTROL) as u16) & (0x8000 as u16) > 0;
-                    let key = LOBYTE((*ks).vkCode as _);
-                    if cltr_down && (key == 'p' as u8 || key == 'P' as u8) {
-                        // Ctrl + P is pressed, turn off privacy mode
-                        if let Some(Err(e)) = super::turn_off_privacy(
-                            super::INVALID_PRIVACY_MODE_CONN_ID,
-                            Some(super::PrivacyModeState::OffByPeer),
-                        ) {
-                            log::error!("Failed to off_privacy {}", e);
-                        }
                     }
                 }
                 WM_KEYUP => {
