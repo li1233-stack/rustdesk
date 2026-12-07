@@ -977,11 +977,11 @@ jobs:
           rm -rf Payload
           ls -lh build/ios/ipa/
 
-        - name: Upload ipa
+      - name: Upload ipa
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-        name: rustdesk-ios-ipa
-        path: flutter/build/ios/ipa/*.ipa
+          name: rustdesk-ios-ipa
+          path: flutter/build/ios/ipa/*.ipa
           
             # - name: Upload Artifacts
       #   # if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
