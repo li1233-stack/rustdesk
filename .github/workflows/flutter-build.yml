@@ -962,12 +962,26 @@ jobs:
           # flutter build ipa --release --obfuscate --split-debug-info=./split-debug-info --no-codesign
           # for easy debugging
           flutter build ipa --release --no-codesign
+      - name: Create unsigned IPA
+        shell: bash
+        run: |
+          set -e
+          cd flutter
+          XCARCHIVE=build/ios/archive/Runner.xcarchive
+          APP=$XCARCHIVE/Products/Applications/Runner.app
+          test -d $APP || exit 1
+          rm -rf Payload build/ios/ipa/rustdesk-ios-ipa.ipa
+          mkdir -p Payload build/ios/ipa
+          cp -R $APP Payload/Runner.app
+          zip -r build/ios/ipa/rustdesk-ios-ipa.ipa Payload
+          rm -rf Payload
+          ls -lh build/ios/ipa/
 
-            - name: Upload ipa
-            uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-            with:
-            name: rustdesk-ios-ipa
-            path: flutter/build/ios/ipa/*.ipa
+        - name: Upload ipa
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+        name: rustdesk-ios-ipa
+        path: flutter/build/ios/ipa/*.ipa
           
             # - name: Upload Artifacts
       #   # if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
